@@ -101,6 +101,12 @@ const sharedComponents = {
   strong({ children }: { children?: ReactNode }) {
     return <strong className="font-bold text-primary">{children}</strong>;
   },
+  em({ children }: { children?: ReactNode }) {
+    return <em className="italic text-muted-foreground">{children}</em>;
+  },
+  p({ children }: { children?: ReactNode }) {
+    return <p className="my-2 leading-relaxed">{children}</p>;
+  },
 };
 
 // ---------------------------------------------------------------------------
@@ -112,10 +118,54 @@ export default memo(function MarkdownRenderer({
   className,
 }: MarkdownRendererProps) {
   return (
-    <div className={cn("text-sm leading-relaxed", className)}>
+    <div className={cn(" leading-relaxed", className)}>
       <Markdown
         components={{
           ...sharedComponents,
+
+          // ── Headings ─────────────────────────────────────────────────────
+          h1({ children }) {
+            return (
+              <h1 className="text-3xl font-bold text-foreground mt-6 mb-3 leading-tight">
+                {children}
+              </h1>
+            );
+          },
+          h2({ children }) {
+            return (
+              <h2 className="text-2xl font-semibold text-foreground mt-5 mb-2.5 leading-tight">
+                {children}
+              </h2>
+            );
+          },
+          h3({ children }) {
+            return (
+              <h3 className="text-xl font-semibold text-foreground mt-4 mb-2 leading-snug">
+                {children}
+              </h3>
+            );
+          },
+          h4({ children }) {
+            return (
+              <h4 className="text-base font-semibold text-foreground mt-3 mb-1.5 leading-snug">
+                {children}
+              </h4>
+            );
+          },
+          h5({ children }) {
+            return (
+              <h5 className="text-sm font-semibold text-foreground mt-3 mb-1 leading-snug">
+                {children}
+              </h5>
+            );
+          },
+          h6({ children }) {
+            return (
+              <h6 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mt-3 mb-1">
+                {children}
+              </h6>
+            );
+          },
 
           // ── Lists ───────────────────────────────────────────────────────
           ul({ children }) {
@@ -142,13 +192,13 @@ export default memo(function MarkdownRenderer({
                 <li className="rounded border border-black/10 dark:border-white/10 bg-black/3 dark:bg-white/5 overflow-hidden">
                   {/* Heading strip */}
                   <div className="px-3 py-1.5 border-b border-black/8 dark:border-white/8 bg-black/4 dark:bg-white/6">
-                    <span className="text-xs font-semibold text-primary capitalize tracking-wider">
+                    <span className="font-semibold text-primary capitalize tracking-wider">
                       {split.heading}
                     </span>
                   </div>
                   {/* Body — re-render body markdown so inline formatting works */}
                   {split.body && (
-                    <div className="px-3 py-2 text-sm [&>p]:m-0 [&>p]:leading-relaxed">
+                    <div className="px-3 py-2 [&>p]:m-0 [&>p]:leading-relaxed">
                       <Markdown components={sharedComponents}>
                         {split.body}
                       </Markdown>
@@ -160,7 +210,7 @@ export default memo(function MarkdownRenderer({
 
             // Plain card — no leading bold
             return (
-              <li className="px-3 py-2 rounded border border-black/10 dark:border-white/10 bg-black/3 dark:bg-white/5 text-sm [&>p]:m-0">
+              <li className="px-3 py-2 rounded border border-black/10 dark:border-white/10 bg-black/3 dark:bg-white/5 [&>p]:m-0">
                 {children}
               </li>
             );
@@ -197,7 +247,7 @@ export default memo(function MarkdownRenderer({
           code({ children }) {
             // Only inline code reaches here (block code is caught by `pre` above)
             return (
-              <code className="px-1 py-0.5 rounded bg-black/8 dark:bg-white/10 font-mono text-xs text-primary">
+              <code className="px-1 py-0.5 rounded bg-black/8 dark:bg-white/10 font-mono text-primary">
                 {children}
               </code>
             );

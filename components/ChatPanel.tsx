@@ -26,13 +26,13 @@ const MessageBubble = memo(function MessageBubble({
   return (
     <div
       className={cn(
-        "flex gap-2 items-start",
+        "flex gap-2 items-start ",
         isUser ? "flex-row-reverse" : "flex-row",
       )}
     >
       <div
         className={cn(
-          "max-w-[85%] px-3 py-2 rounded-2xl text-sm leading-relaxed wrap-break-word",
+          "max-w-[85%] px-3 py-2 rounded-2xl  leading-relaxed wrap-break-word",
           isUser
             ? "bg-primary text-primary-foreground rounded-tr-sm"
             : "bg-black/5 dark:bg-white/8 text-black/85 dark:text-white/90 rounded-tl-sm",
