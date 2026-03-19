@@ -26,6 +26,54 @@ export type MyNodeData = {
   /** Palette key — if omitted a random colour is assigned at creation time */
   color?: NodeColorKey
   onClick?: (id: string, data?: MyNodeData) => void
+  /** Number of input handles on the left (default: 1) */
+  inputCount?: number
+  /** Number of output handles on the right (default: 1) */
+  outputCount?: number
+}
+
+// ---------------------------------------------------------------------------
+// Handle Position Calculator
+// ---------------------------------------------------------------------------
+
+/**
+ * Calculate vertical position for a handle based on its index
+ * and total count, distributed dynamically across the node height.
+ * 
+ * @param index - Handle index (0-based)
+ * @param total - Total number of handles on this side
+ * @param nodeHeight - Height of the node (estimated default: 80px)
+ * @returns CSS top value in pixels
+ */
+function calculateHandlePosition(
+  index: number,
+  total: number,
+  nodeHeight: number = 80
+): number {
+  const topPadding = 10
+  const bottomPadding = 10
+  const usableHeight = nodeHeight - topPadding - bottomPadding
+
+  if (total === 1) {
+    // Single handle: center
+    return nodeHeight / 2
+  }
+
+  if (total === 2) {
+    // Two handles: top and bottom
+    return index === 0 ? topPadding : nodeHeight - bottomPadding
+  }
+
+  if (total === 3) {
+    // Three handles: top, middle, bottom
+    if (index === 0) return topPadding
+    if (index === 1) return nodeHeight / 2
+    return nodeHeight - bottomPadding
+  }
+
+  // Fallback for > 3 handles (evenly distributed)
+  const spacing = usableHeight / (total - 1)
+  return topPadding + index * spacing
 }
 
 // ---------------------------------------------------------------------------
@@ -192,9 +240,43 @@ const CustomNode: React.FC<NodeProps<MyNodeData>> = ({ id, data }) => {
       {/* Body */}
       <NodeBody body={data?.body} />
 
-      {/* Handles — left/right */}
-      <Handle type="target" id="a" position={Position.Left} />
-      <Handle type="source" id="b" position={Position.Right} />
+      {/* Dynamic input handles (left side) */}
+      {Array.from({ length: data?.inputCount || 1 }).map((_, index) => {
+        const total = data?.inputCount || 1
+        const topPosition = calculateHandlePosition(index, total)
+
+        return (
+          <Handle
+            key={`input-${index}`}
+            type="target"
+            position={Position.Left}
+            id={`input-${index}`}
+            style={{
+              background: glow,
+              top: `${topPosition}px`,
+            }}
+          />
+        )
+      })}
+
+      {/* Dynamic output handles (right side) */}
+      {Array.from({ length: data?.outputCount || 1 }).map((_, index) => {
+        const total = data?.outputCount || 1
+        const topPosition = calculateHandlePosition(index, total)
+
+        return (
+          <Handle
+            key={`output-${index}`}
+            type="source"
+            position={Position.Right}
+            id={`output-${index}`}
+            style={{
+              background: glow,
+              top: `${topPosition}px`,
+            }}
+          />
+        )
+      })}
     </div>
   )
 }

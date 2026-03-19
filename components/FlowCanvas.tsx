@@ -26,6 +26,8 @@ const initialNodes: { id: string; type: string; position: { x: number; y: number
     data: {
       label: "Getting Started",
       body: "Learn the **basics** of the platform before moving on to advanced topics.",
+      inputCount: 1,
+      outputCount: 1,
     },
   },
   {
@@ -35,15 +37,29 @@ const initialNodes: { id: string; type: string; position: { x: number; y: number
     data: {
       label: "Core Concepts",
       body: ["Nodes & Edges", "State management", "Custom renderers"],
+      inputCount: 2,
+      outputCount: 2,
     },
   },
   {
     id: "3",
     type: "custom",
-    position: { x: 80, y: 380 },
+    position: { x: 80, y: 400 },
     data: {
       label: "Next Steps",
-      // body intentionally omitted — heading-only node
+      inputCount: 3,
+      outputCount: 3,
+    },
+  },
+  {
+    id: "4",
+    type: "custom",
+    position: { x: 400, y: 140 },
+    data: {
+      label: "Single Handle Test",
+      body: "This node has 1 input and 1 output (centered)",
+      inputCount: 1,
+      outputCount: 1,
     },
   },
 ];
@@ -53,7 +69,33 @@ const initialEdges = [
     id: "e1-2",
     source: "1",
     target: "2",
+    sourceHandle: "output-0",
+    targetHandle: "input-0",
+    type: "smoothstep",
     markerEnd: { type: MarkerType.ArrowClosed },
+    pathOptions: {
+      borderRadius: 10,
+      offset: 20,
+    },
+    style: {
+      strokeWidth: 2,
+    },
+  },
+  {
+    id: "e2-3",
+    source: "2",
+    target: "3",
+    sourceHandle: "output-1",
+    targetHandle: "input-1",
+    type: "smoothstep",
+    markerEnd: { type: MarkerType.ArrowClosed },
+    pathOptions: {
+      borderRadius: 10,
+      offset: 20,
+    },
+    style: {
+      strokeWidth: 2,
+    },
   },
 ];
 
@@ -71,6 +113,14 @@ export default function FlowCanvas() {
     (s: any) => s.clearLastCreatedNodeId,
   );
   const rf = useReactFlow();
+
+  // Initialize store with default nodes and edges on first mount
+  React.useEffect(() => {
+    if (nodes.length === 0 && edges.length === 0) {
+      setNodes(initialNodes);
+      setEdges(initialEdges);
+    }
+  }, []); // Empty dependency array - run only once on mount
 
   React.useEffect(() => {
     if (!lastCreatedNodeId) return;
@@ -93,7 +143,17 @@ export default function FlowCanvas() {
         id,
         source: params.source,
         target: params.target,
+        sourceHandle: params.sourceHandle,
+        targetHandle: params.targetHandle,
+        type: 'smoothstep',
         markerEnd: { type: MarkerType.ArrowClosed },
+        pathOptions: {
+          borderRadius: 10,
+          offset: 20,
+        },
+        style: {
+          strokeWidth: 2,
+        },
       };
       setEdges(edges.concat(newEdge));
     },
@@ -119,6 +179,12 @@ export default function FlowCanvas() {
           }}
           onConnect={onConnect}
           nodeTypes={nodeTypes}
+          defaultEdgeOptions={{
+            type: 'smoothstep',
+            style: {
+              strokeWidth: 2,
+            },
+          }}
           fitView
           onNodeClick={(e, node) => {
             setSelectedNodeId(node.id);
