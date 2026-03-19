@@ -1,10 +1,17 @@
 'use client'
 
-import React, { memo } from 'react'
+import React, { memo, useEffect, useState } from 'react'
 import { Handle, Position, NodeProps } from 'reactflow'
 import ReactMarkdown from 'react-markdown'
-import { MoreVertical } from 'lucide-react'
+import { MoreVertical, Trash2 } from 'lucide-react'
 import useCanvasStore from '@/stores/useCanvasStore'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { NODE_PALETTE, type NodeColorKey } from '@/lib/nodePalette'
 
 export type MyNodeData = {
   /** Card heading */
@@ -16,7 +23,28 @@ export type MyNodeData = {
    *  - a string[]         (rendered as a <ul> list)
    */
   body?: React.ReactNode | string | string[]
+  /** Palette key — if omitted a random colour is assigned at creation time */
+  color?: NodeColorKey
   onClick?: (id: string, data?: MyNodeData) => void
+}
+
+// ---------------------------------------------------------------------------
+// Hook — tracks .dark class on <html> so colour tokens react to theme changes
+// ---------------------------------------------------------------------------
+
+function useIsDark() {
+  const [isDark, setIsDark] = useState(false)
+
+  useEffect(() => {
+    const el = document.documentElement
+    const sync = () => setIsDark(el.classList.contains('dark'))
+    sync()
+    const observer = new MutationObserver(sync)
+    observer.observe(el, { attributeFilter: ['class'] })
+    return () => observer.disconnect()
+  }, [])
+
+  return isDark
 }
 
 // ---------------------------------------------------------------------------
@@ -75,6 +103,27 @@ function NodeBody({ body }: { body: MyNodeData['body'] }) {
 
 const CustomNode: React.FC<NodeProps<MyNodeData>> = ({ id, data }) => {
   const selectedNodeId = useCanvasStore((s) => s.selectedNodeId)
+  const removeNode     = useCanvasStore((s) => s.removeNode)
+  const isDark         = useIsDark()
+
+  // Resolve colour tokens — validate the key exists, fall back to teal
+  const colorKey: NodeColorKey = NODE_PALETTE[data?.color as NodeColorKey]
+    ? (data!.color as NodeColorKey)
+    : 'teal'
+  const tokens = NODE_PALETTE[colorKey]
+
+  const border = isDark ? tokens.borderDark : tokens.borderLight
+  const bg     = isDark ? tokens.bgDark     : tokens.bgLight
+  const text   = isDark ? tokens.textDark   : tokens.textLight
+  const glow   = tokens.glow
+
+  // Pre-compute alpha variants — replace trailing ) with / alpha)
+  const withAlpha = (c: string, a: string) => c.replace(/\)$/, ` / ${a})`)
+  const glow30 = withAlpha(glow, '30%')
+  const glow12 = withAlpha(glow, '12%')
+  const glow40 = withAlpha(glow, '40%')
+
+  const isSelected = selectedNodeId === id
 
   const handleClick = (e: React.MouseEvent) => {
     e.stopPropagation()
@@ -85,38 +134,65 @@ const CustomNode: React.FC<NodeProps<MyNodeData>> = ({ id, data }) => {
     }
   }
 
-  const isSelected = selectedNodeId === id
+  const handleDelete = (e: React.MouseEvent) => {
+    e.stopPropagation()
+    removeNode(id)
+  }
 
   return (
     <div
-      className={`
-        min-w-40 max-w-70 px-3 py-2.5
-        cursor-pointer select-none rounded-sm shadow-sm
-        transition-shadow duration-150
-        ${isSelected
-          ? 'ring-2 ring-primary bg-primary/8 border border-primary/40 shadow-md'
-          : 'bg-card border border-border hover:shadow-md'
-        }
-      `}
       onClick={handleClick}
       role="button"
       tabIndex={0}
+      style={{
+        borderColor:     isSelected ? glow : border,
+        backgroundColor: bg,
+        boxShadow: isSelected
+          ? `0 0 0 2px ${glow}, 0 6px 18px -2px ${glow30}`
+          : `0 2px 6px 0 ${glow12}`,
+      }}
+      className="min-w-40 max-w-70 px-3 py-2.5 cursor-pointer select-none rounded-sm border transition-all duration-150 hover:brightness-105"
     >
       {/* Header row: heading + 3-dot menu */}
       <div className="flex items-start justify-between gap-2">
         {data?.label && (
-          <div className="font-semibold text-sm text-primary capitalize leading-snug text-glow-primary-sm">
+          <div
+            className="font-semibold text-sm capitalize leading-snug"
+            style={{
+              color:      text,
+              textShadow: `0 0 8px ${glow40}`,
+            }}
+          >
             {data.label}
           </div>
         )}
+
         {/* 3-dot menu */}
-        <MoreVertical className="size-3.5 shrink-0 text-muted-foreground/50" />
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+            <button
+              className="nodrag nopan shrink-0 rounded p-0.5 text-muted-foreground/50 hover:text-muted-foreground hover:bg-muted/50 transition-colors"
+              aria-label="Node options"
+            >
+              <MoreVertical className="size-3.5" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-36">
+            <DropdownMenuItem
+              className="text-destructive focus:text-destructive focus:bg-destructive/10 cursor-pointer"
+              onClick={handleDelete}
+            >
+              <Trash2 className="mr-2 size-3.5" />
+              Delete
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       {/* Body */}
       <NodeBody body={data?.body} />
 
-      {/* Handles — left/right, kept as-is */}
+      {/* Handles — left/right */}
       <Handle type="target" id="a" position={Position.Left} />
       <Handle type="source" id="b" position={Position.Right} />
     </div>

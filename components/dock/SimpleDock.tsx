@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useCallback } from "react";
-import { Plus, Trash2, Download } from "lucide-react";
+import { Plus, Download } from "lucide-react";
 import { useReactFlow } from "reactflow";
 import { Dock, DockIcon } from "@/components/ui/dock";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -18,11 +18,8 @@ import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 
 export default function SimpleDock() {
   const rf = useReactFlow();
-  const selectedNodeId = useCanvasStore((s: any) => s.selectedNodeId);
-  const setSelectedNodeId = useCanvasStore((s: any) => s.setSelectedNodeId);
-  const addNodeStore = useCanvasStore((s: any) => s.addNode);
-  const removeNodeStore = useCanvasStore((s: any) => s.removeNode);
-  const exportState = useCanvasStore((s: any) => s.exportState);
+  const addNodeStore = useCanvasStore((s) => s.addNode);
+  const exportState = useCanvasStore((s) => s.exportState);
   const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
@@ -32,18 +29,11 @@ export default function SimpleDock() {
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
-  const openCreateDialog = useCanvasStore((s: any) => s.openCreateDialog);
+  const openCreateDialog = useCanvasStore((s) => s.openCreateDialog);
 
   const addNode = useCallback(() => {
     openCreateDialog();
   }, [openCreateDialog]);
-
-  const deleteNode = useCallback(() => {
-    const id = selectedNodeId;
-    if (!id) return;
-    removeNodeStore(id);
-    setSelectedNodeId(null);
-  }, [selectedNodeId, removeNodeStore, setSelectedNodeId]);
 
   const exportJson = useCallback(() => {
     try {
@@ -87,26 +77,6 @@ export default function SimpleDock() {
             </TooltipTrigger>
             <TooltipContent>
               <p>Add node</p>
-            </TooltipContent>
-          </Tooltip>
-        </DockIcon>
-
-        <DockIcon>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                aria-label="Delete node"
-                onClick={deleteNode}
-                className={cn(
-                  buttonVariants({ variant: "ghost", size: "icon" }),
-                  "size-12 rounded-full bg-transparent cursor-pointer",
-                )}
-              >
-                <Trash2 className="size-5 text-foreground cursor-pointer" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>
-              <p>Delete node</p>
             </TooltipContent>
           </Tooltip>
         </DockIcon>

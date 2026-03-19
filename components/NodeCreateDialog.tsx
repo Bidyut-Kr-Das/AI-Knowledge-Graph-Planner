@@ -12,15 +12,18 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
+import { NODE_PALETTE, NODE_COLOR_KEYS, type NodeColorKey } from '@/lib/nodePalette'
 
 export default function NodeCreateDialog() {
-  const isOpen   = useCanvasStore((s) => s.isCreateDialogOpen)
-  const label    = useCanvasStore((s) => s.createDialogDraftLabel)
-  const body     = useCanvasStore((s) => s.createDialogDraftBody)
-  const setLabel = useCanvasStore((s) => s.setCreateDialogLabel)
-  const setBody  = useCanvasStore((s) => s.setCreateDialogBody)
-  const create   = useCanvasStore((s) => s.createNodeFromDialog)
-  const close    = useCanvasStore((s) => s.closeCreateDialog)
+  const isOpen    = useCanvasStore((s) => s.isCreateDialogOpen)
+  const label     = useCanvasStore((s) => s.createDialogDraftLabel)
+  const body      = useCanvasStore((s) => s.createDialogDraftBody)
+  const color     = useCanvasStore((s) => s.createDialogDraftColor)
+  const setLabel  = useCanvasStore((s) => s.setCreateDialogLabel)
+  const setBody   = useCanvasStore((s) => s.setCreateDialogBody)
+  const setColor  = useCanvasStore((s) => s.setCreateDialogColor)
+  const create    = useCanvasStore((s) => s.createNodeFromDialog)
+  const close     = useCanvasStore((s) => s.closeCreateDialog)
 
   const labelRef = useRef<HTMLInputElement | null>(null)
 
@@ -65,6 +68,49 @@ export default function NodeCreateDialog() {
               placeholder="Node heading"
               autoComplete="off"
             />
+          </div>
+
+          {/* Colour picker */}
+          <div className="flex flex-col gap-1.5">
+            <span className="text-xs font-medium text-muted-foreground">
+              Colour
+              <span className="ml-1.5 font-normal text-muted-foreground/60">
+                optional &middot; random if not chosen
+              </span>
+            </span>
+            <div className="flex items-center gap-2 flex-wrap">
+              {NODE_COLOR_KEYS.map((key) => {
+                const isActive = color === key
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-label={key}
+                    title={key}
+                    onClick={() => setColor(isActive ? null : key)}
+                    className={[
+                      'size-5 rounded-full transition-all duration-150 shrink-0',
+                      isActive ? 'scale-125' : 'opacity-70 hover:opacity-100 hover:scale-110',
+                    ].join(' ')}
+                    style={{
+                      background:  NODE_PALETTE[key].swatch,
+                      boxShadow:   isActive
+                        ? `0 0 0 2px var(--background), 0 0 0 4px ${NODE_PALETTE[key].swatch}`
+                        : undefined,
+                    }}
+                  />
+                )
+              })}
+              {color && (
+                <button
+                  type="button"
+                  onClick={() => setColor(null)}
+                  className="text-xs text-muted-foreground/60 hover:text-muted-foreground transition-colors ml-1"
+                >
+                  clear
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Body */}
