@@ -272,13 +272,16 @@
   border-radius: 0 !important;
 }
 
-/* Edge styling - theme-aware colors */
+/* Edge styling - theme-aware colors with increased visibility */
 .react-flow__edge-path {
-  stroke: hsl(var(--border)) !important;
+  stroke: var(--foreground) !important;
+  stroke-width: 2px;
+  opacity: 0.6 !important; /* More visible than before */
 }
 
 .react-flow__edge.selected .react-flow__edge-path {
-  stroke: hsl(var(--primary)) !important;
+  stroke: var(--primary) !important;
+  opacity: 1 !important; /* Full opacity when selected */
 }
 
 ::view-transition-old(root), ::view-transition-new(root) {

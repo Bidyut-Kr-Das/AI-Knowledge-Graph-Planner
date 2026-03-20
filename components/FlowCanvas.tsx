@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback } from "react";
-import { useReactFlow } from "reactflow";
+import { Connection, Edge, useReactFlow, ConnectionMode } from "reactflow";
 import ReactFlow, {
   ReactFlowProvider,
   Background,
@@ -26,8 +26,6 @@ const initialNodes: { id: string; type: string; position: { x: number; y: number
     data: {
       label: "Getting Started",
       body: "Learn the **basics** of the platform before moving on to advanced topics.",
-      inputCount: 1,
-      outputCount: 1,
     },
   },
   {
@@ -37,8 +35,6 @@ const initialNodes: { id: string; type: string; position: { x: number; y: number
     data: {
       label: "Core Concepts",
       body: ["Nodes & Edges", "State management", "Custom renderers"],
-      inputCount: 2,
-      outputCount: 2,
     },
   },
   {
@@ -47,8 +43,6 @@ const initialNodes: { id: string; type: string; position: { x: number; y: number
     position: { x: 80, y: 400 },
     data: {
       label: "Next Steps",
-      inputCount: 3,
-      outputCount: 3,
     },
   },
   {
@@ -58,19 +52,17 @@ const initialNodes: { id: string; type: string; position: { x: number; y: number
     data: {
       label: "Single Handle Test",
       body: "This node has 1 input and 1 output (centered)",
-      inputCount: 1,
-      outputCount: 1,
     },
   },
 ];
 
-const initialEdges = [
+const initialEdges: Edge[] = [
   {
     id: "e1-2",
     source: "1",
-    target: "2",
-    sourceHandle: "output-0",
-    targetHandle: "input-0",
+    target: "2", 
+    sourceHandle: "right-0",
+    targetHandle: "left-0",
     type: "smoothstep",
     markerEnd: { type: MarkerType.ArrowClosed },
     pathOptions: {
@@ -85,8 +77,25 @@ const initialEdges = [
     id: "e2-3",
     source: "2",
     target: "3",
-    sourceHandle: "output-1",
-    targetHandle: "input-1",
+    sourceHandle: "right-1",
+    targetHandle: "left-1",
+    type: "smoothstep",
+    markerEnd: { type: MarkerType.ArrowClosed },
+    pathOptions: {
+      borderRadius: 10,
+      offset: 20,
+    },
+    style: {
+      strokeWidth: 2,
+    },
+  },
+  // Test mixed connections: node 4 connecting to left side of node 2 (mixed handle usage)
+  {
+    id: "e4-2",
+    source: "4",
+    target: "2",
+    sourceHandle: "left-0", // Left handle used as output
+    targetHandle: "left-2",  // Third left handle used as input
     type: "smoothstep",
     markerEnd: { type: MarkerType.ArrowClosed },
     pathOptions: {
@@ -136,15 +145,65 @@ export default function FlowCanvas() {
     clearLastCreatedNodeId();
   }, [lastCreatedNodeId, nodes, rf, clearLastCreatedNodeId]);
 
+  // Validation: ensure handle order and prevent duplicate connections
+  const isValidConnection = useCallback(
+    (connection: Connection) => {
+      // Check if source handle is already connected (prevent multiple outgoing from same handle)
+      const sourceHandleUsed = edges.some(
+        (edge) =>
+          edge.source === connection.source &&
+          edge.sourceHandle === connection.sourceHandle
+      );
+
+      // Check if target handle is already connected (prevent multiple incoming to same handle)
+      const targetHandleUsed = edges.some(
+        (edge) =>
+          edge.target === connection.target &&
+          edge.targetHandle === connection.targetHandle
+      );
+
+      if (sourceHandleUsed || targetHandleUsed) return false;
+
+      // For handles, enforce order within each side: must use 0 before 1, etc.
+      if (connection.sourceHandle) {
+        // Extract side and index from handle ID (e.g., "left-0" -> side: "left", index: 0)
+        const handleParts = connection.sourceHandle.split('-');
+        if (handleParts.length >= 2) {
+          const side = handleParts[0]; // "left" or "right"
+          const handleIndex = parseInt(handleParts[1]);
+          
+          const connectedHandlesOnSide = edges
+            .filter(e => e.source === connection.source)
+            .map(e => e.sourceHandle)
+            .filter((h): h is string => h !== null && h !== undefined)
+            .filter(h => h.startsWith(`${side}-`))
+            .map(h => parseInt(h.split('-')[1]))
+            .sort((a, b) => a - b);
+
+          // Must connect handles in order: 0, then 1, then 2
+          if (handleIndex > 0) {
+            const expectedPreviousHandle = handleIndex - 1;
+            if (!connectedHandlesOnSide.includes(expectedPreviousHandle)) {
+              return false; // Must connect previous handle first
+            }
+          }
+        }
+      }
+
+      return true;
+    },
+    [edges]
+  );
+
   const onConnect = useCallback(
-    (params: any) => {
+    (params: Connection) => {
       const id = `e-${Date.now()}`;
       const newEdge = {
         id,
-        source: params.source,
-        target: params.target,
-        sourceHandle: params.sourceHandle,
-        targetHandle: params.targetHandle,
+        source: params.source!,
+        target: params.target!,
+        sourceHandle: params.sourceHandle, // Use actual dragged handle
+        targetHandle: params.targetHandle, // Use actual target handle
         type: 'smoothstep',
         markerEnd: { type: MarkerType.ArrowClosed },
         pathOptions: {
@@ -178,7 +237,9 @@ export default function FlowCanvas() {
             setEdges(next);
           }}
           onConnect={onConnect}
+          isValidConnection={isValidConnection}
           nodeTypes={nodeTypes}
+          connectionMode={ConnectionMode.Loose}
           defaultEdgeOptions={{
             type: 'smoothstep',
             style: {
